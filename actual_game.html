@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe AI</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+    margin: 0;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .cell {
+    width: 100px;
+    height: 100px;
+    background-color: white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    cursor: pointer;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+    transition: background 0.2s;
+  }
+  .cell:hover {
+    background-color: #e0e0e0;
+  }
+  #status {
+    margin-top: 20px;
+    font-size: 1.2rem;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 1rem;
+    margin-top: 15px;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    background: #6a11cb;
+    color: white;
+    transition: background 0.3s;
+  }
+  button:hover {
+    background: #2575fc;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tic-Tac-Toe AI</h1>
+<div id="board"></div>
+<div id="status"></div>
+<button onclick="resetGame()">Restart Game</button>
+
+<script>
+// --- Game state ---
+let board = Array(9).fill(' ');
+const human = 'X';
+const ai = 'O';
+let current = 'X';
+let gameOver = false;
+
+// --- Winning lines ---
+const WIN_LINES = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+// --- Create board UI ---
+const boardDiv = document.getElementById('board');
+function createBoard() {
+  boardDiv.innerHTML = '';
+  board.forEach((cell, idx) => {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    div.textContent = cell;
+    div.addEventListener('click', () => humanMove(idx));
+    boardDiv.appendChild(div);
+  });
+}
+createBoard();
+
+// --- Helper functions ---
+function winner(b) {
+  for (let [a,b1,c] of WIN_LINES) {
+    if (b[a] === b[b1] && b[a] === b[c] && b[a] !== ' ') return b[a];
+  }
+  return null;
+}
+
+function isDraw(b) {
+  return b.every(cell => cell !== ' ') && !winner(b);
+}
+
+function availableMoves(b) {
+  return b.map((c,i) => c === ' ' ? i : null).filter(v => v !== null);
+}
+
+// --- Minimax AI ---
+function minimax(b, maximizing) {
+  const w = winner(b);
+  if (w === ai) return {score: 1};
+  if (w === human) return {score: -1};
+  if (isDraw(b)) return {score: 0};
+
+  if (maximizing) {
+    let best = {score: -Infinity};
+    for (let m of availableMoves(b)) {
+      b[m] = ai;
+      let val = minimax(b, false).score;
+      b[m] = ' ';
+      if (val > best.score) best = {score: val, move: m};
+    }
+    return best;
+  } else {
+    let best = {score: Infinity};
+    for (let m of availableMoves(b)) {
+      b[m] = human;
+      let val = minimax(b, true).score;
+      b[m] = ' ';
+      if (val < best.score) best = {score: val, move: m};
+    }
+    return best;
+  }
+}
+
+// --- Moves ---
+function humanMove(idx) {
+  if (board[idx] !== ' ' || gameOver) return;
+  board[idx] = human;
+  current = ai;
+  update();
+  if (!gameOver) aiMove();
+}
+
+function aiMove() {
+  const {move} = minimax(board, true);
+  if (move !== undefined) board[move] = ai;
+  current = human;
+  update();
+}
+
+function update() {
+  createBoard();
+  const w = winner(board);
+  const status = document.getElementById('status');
+  if (w) {
+    status.textContent = `${w} wins!`;
+    gameOver = true;
+  } else if (isDraw(board)) {
+    status.textContent = "Draw!";
+    gameOver = true;
+  } else {
+    status.textContent = `${current}'s turn`;
+  }
+}
+
+function resetGame() {
+  board = Array(9).fill(' ');
+  current = 'X';
+  gameOver = false;
+  update();
+}
+
+update();
+</script>
+
+</body>
+</html>
